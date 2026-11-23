@@ -35,6 +35,33 @@ describe('formatNumbers', () => {
   it('empty input gives empty string', () => {
     expect(formatNumbers([])).toBe('');
   });
+
+  it('keeps a pair as a list', () => {
+    expect(formatNumbers([1, 2])).toBe('2,3');
+  });
+
+  it('compresses a run of three into a range', () => {
+    expect(formatNumbers([1, 2, 3])).toBe('2-4');
+  });
+
+  it('compresses a long run into a range', () => {
+    expect(formatNumbers([24, 25, 26, 27, 28, 29, 30])).toBe('25-31');
+  });
+
+  it('mixes ranges and single numbers', () => {
+    expect(formatNumbers([0, 1, 2, 5])).toBe('1-3,6');
+    expect(formatNumbers([0, 1, 2, 4, 5, 6])).toBe('1-3,5-7');
+    expect(formatNumbers([0, 1, 3, 4])).toBe('1,2,4,5');
+  });
+
+  it('compresses after sorting and deduping', () => {
+    expect(formatNumbers([3, 1, 2, 1])).toBe('2-4');
+  });
+
+  it('produces output that parseTaskSelection accepts', () => {
+    const indexes = [0, 1, 2, 5, 9, 10, 11];
+    expect(parseTaskSelection(formatNumbers(indexes))).toEqual(normalizeIndexes(indexes));
+  });
 });
 
 describe('sameTaskSet', () => {

@@ -125,4 +125,26 @@ describe('formatStatus', () => {
     const result = formatStatus(state);
     expect(result).toBe('bit-by-bit: 2,3/3(✓2) | ✓ ▸ Add test +1');
   });
+
+  it('compresses a long group into a range', () => {
+    const tasks: Task[] = Array.from({ length: 31 }, (_, i) => ({
+      index: i,
+      title: `Task ${i + 1}`,
+      description: 'd',
+      done: i < 22,
+    }));
+    const state: BitByBitState = {
+      initialized: true,
+      active: true,
+      insideBbb: true,
+      skipSessionTree: false,
+      rootEntryId: 'r1',
+      currentTaskIndexes: [24, 25, 26, 27, 28, 29, 30],
+      groupBranchLeafIds: new Map(),
+      tasks,
+    };
+    const result = formatStatus(state);
+    expect(result).toContain('bit-by-bit: 25-31/31(✓22) |');
+    expect(result).not.toContain('25,26');
+  });
 });

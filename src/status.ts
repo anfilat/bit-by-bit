@@ -1,5 +1,6 @@
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import type { BitByBitState } from './types.js';
+import { formatNumbers } from './task-group.js';
 
 export function formatStatus(state: BitByBitState): string | undefined {
   if (!state.active) return undefined;
@@ -13,7 +14,7 @@ export function formatStatus(state: BitByBitState): string | undefined {
 
   const indexes = state.currentTaskIndexes;
   const current = state.tasks[indexes[0]];
-  const numbers = indexes.map(i => i + 1).join(',');
+  const numbers = formatNumbers(indexes);
   const allDone = indexes.length > 0 && indexes.every(i => state.tasks[i]?.done);
   const groupSuffix = indexes.length > 1 ? ` +${indexes.length - 1}` : '';
   const prefix = `bit-by-bit: ${numbers}/${total}(✓${done}) | ${allDone ? '✓' : '✗'} ▸ `;

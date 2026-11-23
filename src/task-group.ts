@@ -15,11 +15,30 @@ export function groupKey(indexes: number[]): string {
     .join('+');
 }
 
-/** Human-readable 1-based task numbers, e.g. [1, 2] → "2,3". Empty → "". */
+/** Minimum length of a consecutive run to be shown as a range ("2-4") instead of a list ("2,3"). */
+const RANGE_MIN_RUN = 3;
+
+/**
+ * Human-readable 1-based task numbers, e.g. [1, 2] → "2,3".
+ * Runs of 3+ consecutive tasks are compressed to an inclusive range:
+ * [0, 1, 2, 5] → "1-3,6". Same syntax `parseTaskSelection` accepts,
+ * so the result can be typed back into `/bit-by-bit group`. Empty → "".
+ */
 export function formatNumbers(indexes: number[]): string {
-  return normalizeIndexes(indexes)
-    .map(i => i + 1)
-    .join(',');
+  const sorted = normalizeIndexes(indexes);
+  const parts: string[] = [];
+  let start = 0;
+  while (start < sorted.length) {
+    let end = start;
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end++;
+    if (end - start + 1 >= RANGE_MIN_RUN) {
+      parts.push(`${sorted[start] + 1}-${sorted[end] + 1}`);
+    } else {
+      for (let i = start; i <= end; i++) parts.push(String(sorted[i] + 1));
+    }
+    start = end + 1;
+  }
+  return parts.join(',');
 }
 
 /**

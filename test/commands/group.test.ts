@@ -139,7 +139,7 @@ describe('handleGroup', () => {
       rootEntryId: 'leaf-root',
       taskIndexes: [0, 1, 2],
     });
-    expect(notify).toHaveBeenCalledWith('bit-by-bit: switched to tasks 1,2,3', 'info');
+    expect(notify).toHaveBeenCalledWith('bit-by-bit: switched to tasks 1-3', 'info');
   });
 
   it('switches to a single task', async () => {
