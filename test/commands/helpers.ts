@@ -121,6 +121,7 @@ interface MakeCtxOverrides {
   notify?: ReturnType<typeof vi.fn>;
   branchEntries?: any[];
   leafId?: string;
+  cwd?: string;
   model?: Model<'openai-completions'> | undefined;
 }
 
@@ -157,7 +158,7 @@ export function makeCtx(overrides: MakeCtxOverrides = {}): MockCtx {
       select: vi.fn().mockResolvedValue(undefined),
     },
     hasUI: true,
-    cwd: '/test',
+    cwd: overrides.cwd ?? '/test',
     sessionManager: {
       getBranch: vi.fn().mockReturnValue(branchEntries),
       getLeafId: vi.fn().mockReturnValue(leafId),

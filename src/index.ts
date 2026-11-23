@@ -6,6 +6,7 @@
  *
  * Usage:
  *   /bit-by-bit              — extract tasks from last assistant message, start first task
+ *   /bit-by-bit start <file> — extract tasks from a file (path relative to cwd or absolute)
  *   /bit-by-bit list         — show task list, switch to selected (space marks several, enter confirms)
  *   /bit-by-bit group 2-4,7  — switch to a task group directly (like list, no list shown; "2", "2,3", "2-4", "2-4,7")
  *   /bit-by-bit next      — go to next task (after the whole group when on a group branch)
@@ -26,6 +27,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { reconstructState } from './state.js';
 import { MESSAGE_TYPE } from './constants.js';
+import { completeFilePaths } from './completions.js';
 import type { BitByBitState } from './types.js';
 import { groupKey } from './task-group.js';
 import { updateStatus } from './status.js';
@@ -225,13 +227,30 @@ export default function bitByBitExtension(pi: ExtensionAPI) {
   pi.registerCommand('bit-by-bit', {
     description: 'Step-by-step task management (bit-by-bit)',
     getArgumentCompletions(prefix: string) {
-      const items = [...SUBCOMMANDS]
-        .filter(s => s.startsWith(prefix.toLowerCase()))
-        .map(s => ({
-          value: s,
-          label: s,
-        }));
-      return items.length > 0 ? items : null;
+      const trimmed = prefix.trimStart();
+      const spaceIdx = trimmed.search(/\s/);
+
+      // Completing the subcommand itself
+      if (spaceIdx === -1) {
+        const items = [...SUBCOMMANDS]
+          .filter(s => s.startsWith(trimmed.toLowerCase()))
+          .map(s => ({
+            value: s,
+            label: s,
+          }));
+        return items.length > 0 ? items : null;
+      }
+
+      // Completing arguments after "start" — a file path
+      if (trimmed.slice(0, spaceIdx) !== 'start') return null;
+      const pathPrefix = trimmed.slice(spaceIdx + 1);
+      if (pathPrefix.includes(' ')) return null; // exactly one argument
+
+      // pi replaces the whole argument string with the accepted value,
+      // so values must repeat the "start" prefix (see pi-tui autocomplete).
+      const paths = completeFilePaths(process.cwd(), pathPrefix);
+      if (!paths) return null;
+      return paths.map(p => ({ value: `start ${p.value}`, label: p.label }));
     },
     async handler(args: string, ctx: ExtensionCommandContext) {
       const parsed = parseSubcommand(args);

@@ -1,12 +1,19 @@
 import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 import { BorderedLoader } from '@earendil-works/pi-coding-agent';
+import { readFileSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 import { extractTasks } from '../extraction.js';
 import { ENTRY_TYPE } from '../constants.js';
 import type { BitByBitState, Task } from '../types.js';
 import { updateStatus } from '../status.js';
 import { switchToTasks } from './switch-task.js';
 
-export async function handleStart(state: BitByBitState, ctx: ExtensionCommandContext, pi: ExtensionAPI): Promise<void> {
+export async function handleStart(
+  state: BitByBitState,
+  ctx: ExtensionCommandContext,
+  pi: ExtensionAPI,
+  args = ''
+): Promise<void> {
   if (!ctx.hasUI) {
     ctx.ui.notify('bit-by-bit requires interactive mode', 'error');
     return;
@@ -24,29 +31,52 @@ export async function handleStart(state: BitByBitState, ctx: ExtensionCommandCon
     return;
   }
 
-  // 3. Find last assistant message on current branch
-  const branch = ctx.sessionManager.getBranch();
-  let lastAssistantText: string | undefined;
+  // 3. Source text: file path argument, or last assistant message on current branch
+  let sourceText: string;
+  let sourceFile: string | undefined; // absolute path when the source is a file
+  const sourceArg = args.trim();
 
-  for (let i = branch.length - 1; i >= 0; i--) {
-    const entry = branch[i];
-    if (entry.type === 'message') {
-      const msg = entry.message;
-      if ('role' in msg && msg.role === 'assistant') {
-        const textParts = msg.content
-          .filter((c): c is { type: 'text'; text: string } => c.type === 'text')
-          .map(c => c.text);
-        if (textParts.length > 0) {
-          lastAssistantText = textParts.join('\n');
-          break;
+  if (sourceArg !== '') {
+    const absPath = isAbsolute(sourceArg) ? sourceArg : resolve(ctx.cwd, sourceArg);
+    try {
+      sourceText = readFileSync(absPath, 'utf-8');
+    } catch (err) {
+      const code = err instanceof Error ? (err as NodeJS.ErrnoException).code : undefined;
+      const reason = code === 'ENOENT' ? 'file not found' : 'cannot read file';
+      ctx.ui.notify(`bit-by-bit: ${reason}: ${sourceArg}`, 'error');
+      return;
+    }
+    if (sourceText.trim() === '') {
+      ctx.ui.notify(`bit-by-bit: file is empty: ${sourceArg}`, 'error');
+      return;
+    }
+    sourceFile = absPath;
+  } else {
+    const branch = ctx.sessionManager.getBranch();
+    let lastAssistantText: string | undefined;
+
+    for (let i = branch.length - 1; i >= 0; i--) {
+      const entry = branch[i];
+      if (entry.type === 'message') {
+        const msg = entry.message;
+        if ('role' in msg && msg.role === 'assistant') {
+          const textParts = msg.content
+            .filter((c): c is { type: 'text'; text: string } => c.type === 'text')
+            .map(c => c.text);
+          if (textParts.length > 0) {
+            lastAssistantText = textParts.join('\n');
+            break;
+          }
         }
       }
     }
-  }
 
-  if (!lastAssistantText) {
-    ctx.ui.notify('bit-by-bit: no assistant message found', 'error');
-    return;
+    if (!lastAssistantText) {
+      ctx.ui.notify('bit-by-bit: no assistant message found', 'error');
+      return;
+    }
+
+    sourceText = lastAssistantText;
   }
 
   // 4. Extract tasks with loader UI
@@ -55,7 +85,7 @@ export async function handleStart(state: BitByBitState, ctx: ExtensionCommandCon
     loader.onAbort = () => done(null);
 
     const doExtract = async () => {
-      return extractTasks(ctx.model!, ctx.modelRegistry, lastAssistantText!, loader.signal);
+      return extractTasks(ctx.model!, ctx.modelRegistry, sourceText, loader.signal);
     };
 
     doExtract()
@@ -77,7 +107,8 @@ export async function handleStart(state: BitByBitState, ctx: ExtensionCommandCon
 
   // 6. Validate results
   if (tasks.length === 0) {
-    ctx.ui.notify('bit-by-bit: no tasks found in the message', 'error');
+    const where = sourceFile !== undefined ? 'file' : 'message';
+    ctx.ui.notify(`bit-by-bit: no tasks found in the ${where}`, 'error');
     return;
   }
 
@@ -105,11 +136,13 @@ export async function handleStart(state: BitByBitState, ctx: ExtensionCommandCon
   pi.appendEntry(ENTRY_TYPE.INIT, {
     rootEntryId,
     tasks: taskObjects,
+    ...(sourceFile !== undefined ? { source: { type: 'file' as const, path: sourceFile } } : {}),
   });
 
   // 10. Set state needed by switchToTasks
   state.rootEntryId = rootEntryId;
   state.tasks = taskObjects;
+  state.source = sourceFile !== undefined ? { type: 'file', path: sourceFile } : undefined;
   state.groupBranchLeafIds = new Map();
 
   // 11. Navigate to the first task (creates branch from root)

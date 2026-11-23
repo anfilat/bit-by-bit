@@ -38,6 +38,21 @@ describe('bit-by-bit extension integration', () => {
     expect(noMatch).toBeNull();
   });
 
+  it('completes file paths only for "start", null for other subcommands or extra tokens', () => {
+    const { pi, registeredCommands } = createMockPi();
+    bitByBitExtension(pi);
+
+    const cmd = registeredCommands.get('bit-by-bit')!;
+
+    // Non-start subcommands take no completable file argument
+    expect(cmd.getArgumentCompletions!('group 2')).toBeNull();
+    expect(cmd.getArgumentCompletions!('next ')).toBeNull();
+    // Exactly one argument after start is allowed
+    expect(cmd.getArgumentCompletions!('start a b')).toBeNull();
+    // Non-existent directory prefix
+    expect(cmd.getArgumentCompletions!('start __no_such_dir__/')).toBeNull();
+  });
+
   it('registers event handlers for session lifecycle', () => {
     const { pi } = createMockPi();
     bitByBitExtension(pi);

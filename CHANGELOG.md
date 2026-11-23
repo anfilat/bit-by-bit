@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.2] - 2026-11-23
+
+### Added
+
+- `/bit-by-bit start <file>` — extract tasks from a file (path relative to cwd or absolute) instead of the last assistant message.
+- File path completions for the `start` argument — directories and `.md` files from the project root.
+- The task list source file is recorded in the session and survives restore.
 
 ## [0.3.1] - 2026-11-22
 

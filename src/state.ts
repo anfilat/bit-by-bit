@@ -80,6 +80,7 @@ export function reconstructState(sm: PiReadonlySessionManager): BitByBitState | 
     insideBbb: false,
     skipSessionTree: false,
     rootEntryId,
+    source: initData.source,
     currentTaskIndexes: [],
     tasks,
     groupBranchLeafIds,

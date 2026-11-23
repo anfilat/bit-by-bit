@@ -16,7 +16,9 @@ pi install npm:@anfilat/bit-by-bit
 ## Usage
 
 1. Ask the LLM to produce a numbered list — a review, a plan, a set of issues, anything with distinct items.
+   Or just write the list to a file yourself.
 2. Run `/bit-by-bit` — the extension extracts each item into a separate task and navigates to the first one.
+   To extract from a file instead of the last assistant message, run `/bit-by-bit start <file>`.
 3. Work on the task. When done, use `/bit-by-bit done` to mark it done and `/bit-by-bit next` to move to next one.
 
 Tasks normally run one at a time, but you can also select several and work on them as a group
@@ -27,6 +29,7 @@ in a single shared branch (see [Task groups](#task-groups)).
 | Command | Description |
 |---------|-------------|
 | `/bit-by-bit` | Extract tasks from last assistant message, start first task |
+| `/bit-by-bit start <file>` | Extract tasks from a file (path relative to cwd or absolute), start first task |
 | `/bit-by-bit list` | Show task list, switch to chosen task(s) — `space` marks, `enter` confirms |
 | `/bit-by-bit group 2-4,7` | Switch to a task group directly — like `list`, but without showing the list (also `2,3`, `2-4`) |
 | `/bit-by-bit next` | Go to next task (after the whole group when on a group branch) |
@@ -58,7 +61,7 @@ bit-by-bit: 12(✓2) | ⚠ Outside task area
 
 ## How it works
 
-1. **Extraction** — `/bit-by-bit` calls the current model to parse the last assistant message into items.
+1. **Extraction** — `/bit-by-bit` calls the current model to parse the last assistant message (or a file, with `start <file>`) into items.
 2. **Branching** — Each task gets its own branch forked from the current point in the session tree.
 3. **Context isolation** — On every turn, the extension injects a context message telling the assistant to focus only on the current task.
 4. **Persistence** — All state (tasks, done/off/resume markers, branch mappings) is stored in the session tree as custom entries. Full state reconstruction happens on session restore.

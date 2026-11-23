@@ -14,6 +14,8 @@ export interface BitByBitState {
   insideBbb: boolean;
   skipSessionTree: boolean;
   rootEntryId: string;
+  /** Where the task list came from. Absent = last assistant message. */
+  source?: BitByBitSource;
   /** Indexes of the task group the current branch works on. Single task = one element. */
   currentTaskIndexes: number[];
   tasks: Task[];
@@ -30,9 +32,20 @@ export interface BitByBitEntryData {
   taskIndexes?: number[];
 }
 
+/** Task list source: a file read at init time. */
+export interface BitByBitFileSource {
+  type: 'file';
+  /** Absolute path of the file the tasks were extracted from. */
+  path: string;
+}
+
+export type BitByBitSource = BitByBitFileSource;
+
 export interface BitByBitInitData {
   rootEntryId: string;
   tasks: Task[];
+  /** Where the tasks were extracted from. Absent = last assistant message. */
+  source?: BitByBitSource;
 }
 
 // Extracted from pi internals because ReadonlySessionManager is not exported directly.

@@ -21,13 +21,14 @@
 | `types.ts` | Shared types: `Task`, `BitByBitState`, extracted pi types |
 | `constants.ts` | Entry types (`bit-by-bit-init`, etc.) and message types |
 | `task-group.ts` | Pure helpers for task groups: canonical keys, `parseTaskSelection` ("2,3" / "2-4" specs) |
+| `completions.ts` | File path completions for the `start <file>` argument (dirs + `.md` files) |
 | `llm.ts` | Shared LLM call helper (`modelRegistry.complete()` with request-time auth, abort, response text) |
 | `extraction.ts` | LLM-based task extraction from text, JSON parsing |
 | `branching.ts` | Walking session tree to find which task a leaf belongs to |
 | `state.ts` | `reconstructState` — rebuilds in-memory state from persisted entries |
 | `status.ts` | Status bar formatting and updates |
 | `write.ts` | Progress document generation (fast path + LLM-summarized path) |
-| `commands/start.ts` | Extract tasks from last assistant message, start first |
+| `commands/start.ts` | Extract tasks (from last assistant message or a file), start first |
 | `commands/list.ts` | Show task list with SelectList, switch to chosen |
 | `commands/group.ts` | Switch to a task group directly — `list` without showing the list |
 | `commands/next-prev.ts` | Navigate to next/previous task |
@@ -43,6 +44,7 @@
 | Command | Description |
 |---------|-------------|
 | `/bit-by-bit` (or `start`) | Extract tasks from last assistant message, start first task |
+| `/bit-by-bit start <file>` | Extract tasks from a file (path relative to cwd or absolute), start first task |
 | `/bit-by-bit list` | Show task list, switch to chosen task(s) — `space` marks, `enter` confirms |
 | `/bit-by-bit group 2-4,7` | Switch to a task group directly — like `list`, but without showing the list (ranges: `2-4`, mixed: `2-4,7`) |
 | `/bit-by-bit next` | Go to next task (past the whole group when on a group branch) |

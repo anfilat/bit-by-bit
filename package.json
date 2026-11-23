@@ -1,6 +1,6 @@
 {
   "name": "@anfilat/bit-by-bit",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Step-by-step task management for Pi — splits LLM output into isolated task branches",
   "author": "Andrey Filatkin",
   "type": "module",
